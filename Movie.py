@@ -1,15 +1,14 @@
-import customtkinter as ctk
 from tkinter import messagebox, filedialog
 from PIL import Image
+import customtkinter as ctk
 import json
 import os
 import shutil
-
+import uuid
 
 # Set global appearance and color theme
 ctk.set_appearance_mode("Light")
 ctk.set_default_color_theme("blue")
-
 
 class Movie:
     def __init__(self):
@@ -21,35 +20,32 @@ class Movie:
 
         # Outer background color for the main window
         self.root.configure(fg_color="#F0F2F5")
-
-        self.current_username = None
-
-        # Load users from JSON file
+        
+        # Load users from file storage instead of hardcoded dictionary
         self.users_file = "users_db.json"
         self.users = self.load_users()
 
-        # Load movies from JSON file
         self.movies_file = "movies_db.json"
-        self.movies = self.load_movies()
-
+        self.movies = self.load_movies() 
+        
         # Start by showing the login screen
         self.show_login_screen()
-
+        
         # Run the application loop
         self.root.mainloop()
 
     def load_users(self):
-
         """Loads users from a JSON file and ensures default admins always exist."""
         default_users = {
-            "simjy123": {"password": "JySim1192", "role": "admin"},
-            "limxq345": {"password": "Limxq0089", "role": "admin"},
-            }
-
+            "simjy": {"password": "JySim1192", "role": "admin"},
+            "limxq": {"password": "Limxq0089", "role": "admin"},
+        }
+        
         if os.path.exists(self.users_file):
             try:
-                with open(self.users_file, "r", encoding="utf-8") as file:
+                with open(self.users_file, "r") as file:
                     users = json.load(file)
+                    # Ensure default admins exist even if file exists
                     for k, v in default_users.items():
                         if k not in users:
                             users[k] = v
@@ -60,105 +56,55 @@ class Movie:
             self.save_users(default_users)
             return default_users
 
-    def validate_credentials(self, username, password, require_password=True):
-        if not username:
-            return False, "Username cannot be empty."
-
-        if not username.isalnum():
-            return False, "Username can only contain letters and numbers (no spaces or symbols)."
-
-        if not (any(c.isalpha() for c in username) and any(c.isdigit() for c in username)):
-            return False, "Username must contain both alphabet letters and numbers (e.g., user123)."
-
-        if require_password or password:
-            if not password:
-                return False, "Password cannot be empty."
-
-            if not password.isalnum():
-                return False, "Password can only contain letters and numbers (no spaces or symbols)."
-
-            if not (9 <= len(password) <= 12):
-                return False, "Password must be more than 8 characters and at most 12 characters (9–12 chars)."
-
-            if not (any(c.isalpha() for c in password) and any(c.isdigit() for c in password)):
-                return False, "Password must contain both alphabet letters and digits (e.g., Pass12345)."
-
-        return True, ""
-    
     def save_users(self, users_data):
         """Saves the current user dictionary to the JSON file."""
-        with open(self.users_file, "w", encoding="utf-8") as file:
+        with open(self.users_file, "w") as file:
             json.dump(users_data, file, indent=4)
 
     def load_movies(self):
-        """Loads movies from movies_db.json, seeding defaults if the file does not exist."""
-        default_movies = {
-            "Inception": {
-                "year": "2010",
-                "genre": "sci-fi",
-                "description": "A thief who steals corporate secrets through the use of dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O.",
-                "poster": "",
-                "rating": 8.8,
-                "total_votes": 1250,
-            }
-        }
-
         if os.path.exists(self.movies_file):
             try:
-                with open(self.movies_file, "r", encoding="utf-8") as file:
+                with open(self.movies_file, "r") as file:
                     return json.load(file)
             except Exception:
-                return default_movies
+                return {}
         else:
-            self.save_movies(default_movies)
-            return default_movies
+            return {}
 
     def save_movies(self, movies_data):
-        """Saves the movies dictionary to movies_db.json."""
-        with open(self.movies_file, "w", encoding="utf-8") as file:
+        with open(self.movies_file, "w") as file:
             json.dump(movies_data, file, indent=4)
-
-    def _movies_as_list(self):
-        """Converts self.movies dict into a list of movie dicts for UI views."""
-        return [
-            {
-                "title": title,
-                "genre": data.get("genre", "N/A"),
-                "year": data.get("year", "N/A"),
-                "info": f"{data.get('genre', 'N/A').capitalize()} | {data.get('year', 'N/A')}",
-                "rating": data.get("rating", 0.0),
-                "total_votes": data.get("total_votes", 0),
-                "description": data.get("description", "No description available."),
-                "poster": data.get("poster", ""),
-            }
-            for title, data in self.movies.items()
-        ]
 
     def clear_window(self):
         """Removes all widgets from the current window."""
         for widget in self.root.winfo_children():
             widget.destroy()
 
-    # --- LOGIN SCREEN ---
+
+
+    #login screen
     def show_login_screen(self):
         """Displays the modern login form card with an image."""
         self.clear_window()
         self.root.title("Movie Recommendation - Login")
 
         card = ctk.CTkFrame(
-            self.root, width=500, height=600, corner_radius=50,
+            self.root, width=500, height=600, corner_radius=50,  # Made card slightly taller to fit the image
             fg_color="#AECFFB", border_width=1, border_color="#ABCDF9"
         )
         card.place(relx=0.5, rely=0.5, anchor="center")
 
+       #Import logo image 
         try:
-            pil_image = Image.open("logo.png")
+            pil_image = Image.open("logo.png")  # Ensure 'logo.png' is in your folder
             self.logo_img = ctk.CTkImage(light_image=pil_image, dark_image=pil_image, size=(120, 100))
+            
             logo_label = ctk.CTkLabel(card, text="", image=self.logo_img)
             logo_label.place(relx=0.5, y=50, anchor="center")
-        except Exception:
+        except Exception as e:
             print("Could not load image. Make sure 'logo.png' is in the folder.")
 
+        # Title & Subtitle (Adjusted 'y' coordinates down slightly to make room for the image)
         ctk.CTkLabel(
             card, text="System Login", font=("Segoe UI", 26, "bold"), text_color="#1A1A1A"
         ).place(relx=0.5, y=100, anchor="center")
@@ -167,46 +113,50 @@ class Movie:
             card, text="Enter your credentials to continue", font=("Segoe UI", 13), text_color="#6E7781"
         ).place(relx=0.5, y=140, anchor="center")
 
+        # Username Field
         ctk.CTkLabel(
             card, text="Username", font=("Segoe UI", 13, "bold"), text_color="#333333"
         ).place(x=60, y=180)
-
+        
         self.username_entry = ctk.CTkEntry(
-            card, width=360, height=42, corner_radius=10,
+            card, width=360, height=42, corner_radius=10, 
             placeholder_text="Enter your username", font=("Segoe UI", 13)
         )
         self.username_entry.place(x=60, y=210)
 
+        # Password Field
         ctk.CTkLabel(
             card, text="Password", font=("Segoe UI", 13, "bold"), text_color="#333333"
         ).place(x=60, y=270)
-
+        
         self.password_entry = ctk.CTkEntry(
-            card, width=360, height=42, corner_radius=10,
+            card, width=360, height=42, corner_radius=10, 
             placeholder_text="Enter your password", show="•", font=("Segoe UI", 13)
         )
         self.password_entry.place(x=60, y=300)
 
+        # Login Button
         ctk.CTkButton(
             card, text="Login", width=360, height=45, corner_radius=10,
             font=("Segoe UI", 15, "bold"), fg_color="#2563EB", hover_color="#1D4ED8",
             cursor="hand2", command=self.verify_login
         ).place(x=60, y=380)
 
+        # Sign Up Navigation Button
         ctk.CTkButton(
             card, text="Don't have an account? Sign Up", font=("Segoe UI", 12, "underline"),
             fg_color="transparent", text_color="#2563EB", hover_color="#F3F4F6",
             cursor="hand2", command=self.show_signup_screen
         ).place(relx=0.5, y=470, anchor="center")
-
-    # --- SIGN UP SCREEN ---
+   
+    #sign up screen
     def show_signup_screen(self):
         """Displays the Sign Up (Registration) form card."""
         self.clear_window()
         self.root.title("Movie Recommendation - Sign Up")
 
         card = ctk.CTkFrame(
-            self.root, width=480, height=520, corner_radius=20,
+            self.root, width=480, height=520, corner_radius=20, 
             fg_color="#AECFFB", border_width=1, border_color="#ABCDF9"
         )
         card.place(relx=0.5, rely=0.5, anchor="center")
@@ -222,9 +172,9 @@ class Movie:
         ctk.CTkLabel(
             card, text="Choose Username", font=("Segoe UI", 13, "bold"), text_color="#333333"
         ).place(x=60, y=145)
-
+        
         self.new_username_entry = ctk.CTkEntry(
-            card, width=360, height=42, corner_radius=10,
+            card, width=360, height=42, corner_radius=10, 
             placeholder_text="Choose a unique username", font=("Segoe UI", 13)
         )
         self.new_username_entry.place(x=60, y=175)
@@ -232,9 +182,9 @@ class Movie:
         ctk.CTkLabel(
             card, text="Choose Password", font=("Segoe UI", 13, "bold"), text_color="#333333"
         ).place(x=60, y=235)
-
+        
         self.new_password_entry = ctk.CTkEntry(
-            card, width=360, height=42, corner_radius=10,
+            card, width=360, height=42, corner_radius=10, 
             placeholder_text="Choose a password", show="•", font=("Segoe UI", 13)
         )
         self.new_password_entry.place(x=60, y=265)
@@ -251,502 +201,531 @@ class Movie:
             cursor="hand2", command=self.show_login_screen
         ).place(relx=0.5, y=430, anchor="center")
 
+    #register screen
     def register_user(self):
         """Validates input, registers user, and writes to file."""
-        username = self.new_username_entry.get().strip().lower()
+        username = self.new_username_entry.get().strip()
         password = self.new_password_entry.get().strip()
 
-        is_valid, error_msg = self.validate_credentials(username, password, require_password=True)
-        if not is_valid:
-            messagebox.showerror("Validation Error", error_msg)
+        if not username or not password:
+            messagebox.showerror("Error", "All fields are required!")
             return
 
         if username in self.users:
             messagebox.showerror("Error", "Username already exists. Please choose another.")
             return
 
+        # Add new user and save to file permanently
         self.users[username] = {"password": password, "role": "customer"}
         self.save_users(self.users)
-
+        
         messagebox.showinfo("Success", "Account created successfully! Please log in.")
         self.show_login_screen()
 
+    #verify login screen
     def verify_login(self):
-        from customer import Customer
-
-        username = self.username_entry.get().strip().lower()
+        username = self.username_entry.get().strip().lower() # Convert to lowercase
         password = self.password_entry.get().strip()
 
         if username in self.users and self.users[username]["password"] == password:
+            self.current_username = username #Save current logged in username
             role = self.users[username]["role"]
             messagebox.showinfo("Success", f"Logged in successfully as {role.capitalize()}!")
             
-            if role == "customer":
-                Customer(self.root, username=username, start_loop=False).show_customer_dashboard()
-            else:
-                messagebox.showerror("Error", "Invalid username or password.")
+            if role == "admin":
+                self.show_admin_dashboard(username)
+            elif role == "customer":
+                self.show_customer_dashboard(username)
+        else:
+            messagebox.showerror("Error", "Invalid username or password.")
 
-    # --- ADMIN PORTAL ---
+
+
+    # ADMIN PORTAL
     def show_admin_dashboard(self, username):
-        self.current_username = username
         self.clear_window()
         self.root.title("Admin Portal - Movie Management")
 
+        # Main container filling the window
         main_container = ctk.CTkFrame(self.root, fg_color="#E5E7EB")
         main_container.pack(fill="both", expand=True)
 
+        # --- 1. TOP HEADER FRAME (Logo, Search, Wishlist, Profile) ---
         header_frame = ctk.CTkFrame(main_container, height=80, fg_color="#89B5F8", corner_radius=0)
         header_frame.pack(fill="x", side="top")
         header_frame.pack_propagate(False)
 
-        if hasattr(self, "logo_img") and self.logo_img:
+        # Logo on the left (Displays image if loaded, otherwise falls back to placeholder)
+        if hasattr(self, 'logo_img') and self.logo_img:
             logo_label = ctk.CTkLabel(header_frame, text="", image=self.logo_img)
             logo_label.pack(side="left", padx=30)
         else:
             logo_box = ctk.CTkFrame(header_frame, width=110, height=45, fg_color="#E5E7EB", corner_radius=8)
             logo_box.pack(side="left", padx=30)
             ctk.CTkLabel(logo_box, text="logo", font=("Segoe UI", 14, "bold"), text_color="#374151").place(relx=0.5, rely=0.5, anchor="center")
- 
+
+        # Search bar in the center
         search_entry = ctk.CTkEntry(
-            header_frame, width=380, height=40,
-            placeholder_text="search movies or genre...", corner_radius=8, font=("Segoe UI", 13)
+            header_frame, width=380, height=40, 
+            placeholder_text="search movies...", corner_radius=8, font=("Segoe UI", 13)
         )
         search_entry.pack(side="left", padx=60)
 
+        # Right side items: Logout, Wishlist (Heart), and Profile icon
         logout_btn = ctk.CTkButton(
-            header_frame, text="Logout", width=80, height=38,
-            font=("Segoe UI", 12, "bold"), fg_color="#DC2626", hover_color="#B91C1C",
+            header_frame, text="Logout", width=80, height=38, 
+            font=("Segoe UI", 12, "bold"), fg_color="#DC2626", hover_color="#B91C1C", 
             corner_radius=8, command=self.show_login_screen
         )
         logout_btn.pack(side="right", padx=25)
 
+
         profile_icon_btn = ctk.CTkButton(
-            header_frame, text="👤", 
-            width=45, height=38,
+            header_frame, 
+            text="👤", 
+            width=45, 
+            height=38, 
             font=("Segoe UI", 16), 
             fg_color="#F3F4F6", 
-            text_color="#1F2937",
+            text_color="#1F2937", 
             hover_color="#E5E7EB", 
             corner_radius=8,
-            command=lambda: self.show_admin_profile(username)
+            command=lambda: messagebox.showinfo("Profile", f"Logged in as: {self.current_username}\nRole: Admin")
         )
         profile_icon_btn.pack(side="right", padx=5)
 
         portal_label = ctk.CTkLabel(header_frame, text="Admin portal", font=("Segoe UI", 13, "bold"), text_color="#F0F2F5")
         portal_label.pack(side="right", padx=15)
 
+        # --- 2. SCROLLABLE CONTENT AREA ---
         scroll_content = ctk.CTkScrollableFrame(main_container, fg_color="#C1D7F9", width=1140, height=730)
         scroll_content.pack(fill="both", expand=True, padx=20, pady=15)
 
+        # --- 3. TODAY RECOMMENDATION SECTION ---
         rec_title = ctk.CTkLabel(scroll_content, text="Today recommendation:", font=("Segoe UI", 16, "bold"), text_color="#1F2937")
         rec_title.pack(anchor="w", padx=10, pady=(10, 8))
 
         banner_card = ctk.CTkFrame(
             scroll_content, 
-            width=1100, 
-            height=220,
+            width=1100, height=220, 
             fg_color="#FDFDFD", 
-            corner_radius=15,
-            border_width=1, 
-            border_color="#E5E7EB"
-        )
+            corner_radius=15, 
+            border_width=1, border_color="#E5E7EB")
         banner_card.pack(padx=10, pady=5)
         banner_card.pack_propagate(False)
 
         ctk.CTkLabel(
             banner_card, 
-            text="recommendation movie",
+            text="recommendation movie", 
             font=("Segoe UI", 26, "bold"), 
-            text_color="#1A1A1A"
-        ).place(relx=0.5, rely=0.45, anchor="center")
-
+            text_color="#1A1A1A").place(relx=0.5, rely=0.45, anchor="center")
+        
         ctk.CTkLabel(
             banner_card, 
-            text="Explore today's hand-picked top trending movie feature!",
-            font=("Segoe UI", 13), 
-            text_color="#6E7781"
-        ).place(relx=0.5, rely=0.62, anchor="center")
-
-        self.movie_poster_images = []
-        current_genre = ["all"] 
+            text="Explore today's hand-picked top trending movie feature!", 
+            font=("Segoe UI", 13), text_color="#6E7781").place(relx=0.5, rely=0.62, anchor="center")
         
-        def populate_grid(selected_genre="all"):
-            if selected_genre is not None:
-                current_genre[0] = selected_genre
+        grid_label = ctk.CTkLabel(
+            scroll_content,
+            text="Movie Catalog",
+            font=("Segoe UI", 16, "bold"),
+            text_color="#1F2937"
+        )
+        grid_label.pack(anchor="w", padx=10, pady=(15, 5))
 
-            for widget in grid_frame.winfo_children():
-                widget.destroy()
+        grid_frame = ctk.CTkFrame(
+            scroll_content,
+            fg_color="transparent"
+        )
+        grid_frame.pack(fill="x", padx=10, pady=5)
 
-            query = search_entry.get().strip().lower()
-            active_genre = current_genre[0].lower()
-            all_movies = self._movies_as_list()
+        movie_list = list(self.movies.items())
 
-            # 1. Filter by genre button selection
-            if active_genre != "all":
-                filtered_movies = [m for m in all_movies if m["genre"].lower() == active_genre]
-            else:
-                filtered_movies = all_movies
+        # Keep poster image references
+        self.movie_poster_images = []
 
-            # 2. Filter by search query (matches movie title OR genre)
-            if query:
-                filtered_movies = [
-                    m for m in filtered_movies
-                    if query in m["title"].lower() or query in m["genre"].lower()
-                ]
+        if not movie_list:
+            ctk.CTkLabel(
+                grid_frame,
+                text="No movies available. Add a new movie to get started!",
+                font=("Segoe UI", 13),
+                text_color="#6B7280"
+            ).pack(pady=20)
 
-            # Update section title dynamically
-            if query and active_genre != "all":
-                grid_label.configure(text=f"Search Results for '{query}' in {active_genre.capitalize()}")
-            elif query:
-                grid_label.configure(text=f"Search Results for '{query}'")
-            elif active_genre != "all":
-                grid_label.configure(text=f"Popular Catalog — {active_genre.capitalize()} Movies")
-            else:
-                grid_label.configure(text="Popular Catalog")
-
-            if not filtered_movies:
-                msg = f"No movies found matching '{query}'." if query else f"No movies found for '{active_genre}' genre."
-                ctk.CTkLabel(
-                    grid_frame, text=msg,
-                    font=("Segoe UI", 13), text_color="#4B5563"
-                ).pack(pady=20)
-                return
-            
-            num_rows = (len(filtered_movies) + 2) // 3
-            for row_idx in range(num_rows):
-                row_box = ctk.CTkFrame(grid_frame, fg_color="transparent")
+        else:
+            for row_idx in range((len(movie_list) + 2) // 3):
+                row_box = ctk.CTkFrame(
+                    grid_frame,
+                    fg_color="transparent"
+                )
                 row_box.pack(fill="x", pady=10)
 
                 for col_idx in range(3):
                     item_index = row_idx * 3 + col_idx
-                    if item_index < len(filtered_movies):
-                        movie = filtered_movies[item_index]
-                        m_title, m_info = movie["title"], movie["info"]
+
+                    if item_index < len(movie_list):
+                        m_title, m_data = movie_list[item_index]
 
                         card_item = ctk.CTkFrame(
-                            row_box, width=320, height=495, fg_color="#FFFFFF", #change size
-                            corner_radius=12, border_width=1, border_color="#E5E7EB"
+                            row_box,
+                            width=350,
+                            height=240,
+                            fg_color="#FFFFFF",
+                            corner_radius=12,
+                            border_width=1,
+                            border_color="#E5E7EB"
                         )
-                        card_item.pack(side="left", padx=12, expand=True)
+                        card_item.pack(
+                            side="left",
+                            padx=12,
+                            expand=True
+                        )
                         card_item.pack_propagate(False)
 
-                        poster_path = movie.get("poster", "")
+                        # Movie Poster
+                        poster_path = m_data.get("poster", "")
+
                         if poster_path and os.path.exists(poster_path):
                             try:
                                 poster_image = Image.open(poster_path)
-                                poster_ctk_image = ctk.CTkImage( #change size
-                                    light_image=poster_image, dark_image=poster_image, size=(270, 400)
+
+                                poster_ctk_image = ctk.CTkImage(
+                                    light_image=poster_image,
+                                    dark_image=poster_image,
+                                    size=(110, 145)
                                 )
-                                self.movie_poster_images.append(poster_ctk_image)
-                                img_widget = ctk.CTkLabel(card_item, text="", image=poster_ctk_image)
-                                img_widget.pack(pady=12)
-                                clickable_widgets = (card_item, img_widget)
+
+                                self.movie_poster_images.append(
+                                    poster_ctk_image
+                                )
+
+                                ctk.CTkLabel(
+                                    card_item,
+                                    text="",
+                                    image=poster_ctk_image
+                                ).pack(pady=12)
+
                             except Exception:
-                                img_box = ctk.CTkFrame(card_item, width=110, height=145, fg_color="#E5E7EB", corner_radius=8)
+                                img_box = ctk.CTkFrame(
+                                    card_item,
+                                    width=110,
+                                    height=145,
+                                    fg_color="#E5E7EB",
+                                    corner_radius=8
+                                )
                                 img_box.pack(pady=12)
-                                img_label = ctk.CTkLabel(img_box, text="Poster unavailable", font=("Segoe UI", 13, "italic"), text_color="#6B7280")
-                                img_label.place(relx=0.5, rely=0.5, anchor="center")
-                                clickable_widgets = (card_item, img_box, img_label)
+
+                                ctk.CTkLabel(
+                                    img_box,
+                                    text="Poster unavailable",
+                                    font=("Segoe UI", 13, "italic"),
+                                    text_color="#6B7280"
+                                ).place(
+                                    relx=0.5,
+                                    rely=0.5,
+                                    anchor="center"
+                                )
+
                         else:
-                            img_box = ctk.CTkFrame(card_item, width=110, height=145, fg_color="#E5E7EB", corner_radius=8)
+                            img_box = ctk.CTkFrame(
+                                card_item,
+                                width=110,
+                                height=145,
+                                fg_color="#E5E7EB",
+                                corner_radius=8
+                            )
                             img_box.pack(pady=12)
-                            img_label = ctk.CTkLabel(img_box, text="movie image", font=("Segoe UI", 13, "italic"), text_color="#6B7280")
-                            img_label.place(relx=0.5, rely=0.5, anchor="center")
-                            clickable_widgets = (card_item, img_box, img_label)
 
-                        title_label = ctk.CTkLabel(card_item, text=m_title, font=("Segoe UI", 13, "bold"), text_color="#111827")
-                        title_label.pack(anchor="w", padx=20)
+                            ctk.CTkLabel(
+                                img_box,
+                                text="movie image",
+                                font=("Segoe UI", 13, "italic"),
+                                text_color="#6B7280"
+                            ).place(
+                                relx=0.5,
+                                rely=0.5,
+                                anchor="center"
+                            )
 
-                        info_label = ctk.CTkLabel(card_item, text=m_info, font=("Segoe UI", 11), text_color="#6B7280")
-                        info_label.pack(anchor="w", padx=20)
+                        # Movie Title
+                        ctk.CTkLabel(
+                            card_item,
+                            text=m_title,
+                            font=("Segoe UI", 13, "bold"),
+                            text_color="#111827"
+                        ).pack(anchor="w", padx=20)
 
-                        for widget in (*clickable_widgets, title_label, info_label):
-                            widget.bind("<Button-1>", lambda e, mov=movie: self.show_movie_introduction_admin(mov, username))
-                            widget.configure(cursor="hand2")
+                        # Genre and Year
+                        m_info = (
+                            f"{m_data.get('genre', 'N/A')} | "
+                            f"{m_data.get('year', 'N/A')}"
+                        )
 
-        # Trigger live search whenever user types
-        search_entry.bind("<KeyRelease>", lambda event: populate_grid())
-        genre_container = ctk.CTkFrame(scroll_content, fg_color="#89B5F8", height=60, corner_radius=10, border_width=1, border_color="#E5E7EB")
-        genre_container.pack(fill="x", padx=10, pady=15)
-        genre_container.pack_propagate(False)
+                        ctk.CTkLabel(
+                            card_item,
+                            text=m_info,
+                            font=("Segoe UI", 11),
+                            text_color="#6B7280"
+                        ).pack(anchor="w", padx=20)
 
-        ctk.CTkLabel(genre_container, text="movie genre", font=("Segoe UI", 13, "bold"), text_color="#333333").pack(side="left", padx=20)
 
-        genres = ["all", "romantic", "action", "comedy", "sci-fi", "horror", "drama"]
-        for g in genres:
-            g_btn = ctk.CTkButton(
-                genre_container, text=g, width=85, height=32, corner_radius=16,
-                fg_color="#759EF1", text_color="#374151", hover_color="#3E75E3",
-                font=("Segoe UI", 12), border_width=1, border_color="#D1D5DB",
-                command=lambda genre=g: populate_grid(genre)
-            )
-            g_btn.pack(side="left", padx=5)
-
-        grid_label = ctk.CTkLabel(scroll_content, text="Popular Catalog", font=("Segoe UI", 16, "bold"), text_color="#1F2937")
-        grid_label.pack(anchor="w", padx=10, pady=(10, 5))
-
-        grid_frame = ctk.CTkFrame(scroll_content, fg_color="transparent")
-        grid_frame.pack(fill="x", padx=10, pady=5)
-
-        populate_grid("all")
-
+        #Admin movie management buttons
         button_frame = ctk.CTkFrame(scroll_content, fg_color="transparent")
         button_frame.pack(pady=20)
 
         ctk.CTkButton(
-            button_frame, 
-            text="Add New Movie", 
-            width=200, height=45,
-            command=self.show_add_movie_screen
-        ).pack(side="left", padx=15)
+            button_frame,
+            text="Add New Movie",
+            width = 200,
+            height = 45,
+            command = self.show_add_movie_screen
+        ).pack(side = "left", padx = 15)
 
         ctk.CTkButton(
-            button_frame, 
-            text="Manage Movies", 
-            width=200, height=45,
-            fg_color="#2563EB", 
-            hover_color="#1D4ED8",
-            command=self.show_admin_movie_list
-        ).pack(side="left", padx=15)
-
-    def show_movie_introduction_admin(self, movie_data, username):
-        """Displays full movie introduction page with rating slider and JSON persistence."""
-        self.clear_window()
-        self.root.title(f"{movie_data['title']} - Movie Introduction")
-
-        main_container = ctk.CTkFrame(self.root, fg_color="#E5E7EB")
-        main_container.pack(fill="both", expand=True)
-
-        header_frame = ctk.CTkFrame(main_container, height=80, fg_color="#89B5F8", corner_radius=0)
-        header_frame.pack(fill="x", side="top")
-        header_frame.pack_propagate(False)
-
-        back_btn = ctk.CTkButton(
-            header_frame, text="← Back to Main Page", width=160, height=38,
-            font=("Segoe UI", 13, "bold"), fg_color="#3E75E3", hover_color="#2563EB",
-            corner_radius=8, command=lambda: self.show_admin_dashboard(username)
-        )
-        back_btn.pack(side="left", padx=30)
-
-        ctk.CTkLabel(
-            header_frame, text=f"Movie Details: {movie_data['title']}",
-            font=("Segoe UI", 18, "bold"), text_color="#1F2937"
-        ).pack(side="left", padx=20)
-
-        intro_scroll = ctk.CTkScrollableFrame(main_container, fg_color="#C1D7F9", width=1140, height=730)
-        intro_scroll.pack(fill="both", expand=True, padx=20, pady=15)
-
-        detail_card = ctk.CTkFrame(intro_scroll, width=850, fg_color="#FFFFFF", corner_radius=15, border_width=1, border_color="#E5E7EB")
-        detail_card.pack(padx=20, pady=20, expand=True)
-
-        img_box = ctk.CTkFrame(detail_card, width=770, height=240, fg_color="#E5E7EB", corner_radius=10)
-        img_box.pack(pady=20)
-        img_box.pack_propagate(False)
-
-        poster_path = movie_data.get("poster", "")
-        if poster_path and os.path.exists(poster_path):
-            try:
-                poster_image = Image.open(poster_path)
-                self.detail_poster_img = ctk.CTkImage(light_image=poster_image, dark_image=poster_image, size=(150, 210))
-                ctk.CTkLabel(img_box, text="", image=self.detail_poster_img).place(relx=0.5, rely=0.5, anchor="center")
-            except Exception:
-                ctk.CTkLabel(img_box, text=f"[{movie_data['title']} Movie Image]", font=("Segoe UI", 15, "italic"), text_color="#6B7280").place(relx=0.5, rely=0.5, anchor="center")
-        else:
-            ctk.CTkLabel(img_box, text=f"[{movie_data['title']} Movie Image]", font=("Segoe UI", 15, "italic"), text_color="#6B7280").place(relx=0.5, rely=0.5, anchor="center")
-
-        info_frame = ctk.CTkFrame(detail_card, fg_color="transparent")
-        info_frame.pack(fill="x", padx=40, pady=5)
-
-        title_row = ctk.CTkFrame(info_frame, fg_color="transparent")
-        title_row.pack(fill="x", pady=(0, 5))
-
-        ctk.CTkLabel(title_row, text=movie_data["title"], font=("Segoe UI", 24, "bold"), text_color="#111827").pack(side="left")
-
-        if not hasattr(self, "user_favorites"):
-            self.user_favorites = {}
-        if username not in self.user_favorites:
-            self.user_favorites[username] = set()
-
-        is_favorite = movie_data["title"] in self.user_favorites[username]
-
-    
-        ctk.CTkLabel(
-            info_frame,
-            text=f"Genre Type: {movie_data['genre'].capitalize()}   |   Release Year: {movie_data['year']}",
-            font=("Segoe UI", 13, "bold"), text_color="#4B5563"
-        ).pack(anchor="w", pady=(0, 10))
-
-        rating_box = ctk.CTkFrame(info_frame, fg_color="#FEF3C7", corner_radius=6)
-        rating_box.pack(anchor="w", pady=5)
-    
-        rating_display_lbl = ctk.CTkLabel(
-                rating_box,
-                text=f"Rating: {movie_data['rating']} / 10 ⭐ ({movie_data['total_votes']} votes)",
-                font=("Segoe UI", 13, "bold"), text_color="#D97706"
-            )
-        rating_display_lbl.pack(padx=12, pady=6)
-
-        ctk.CTkLabel(info_frame, text="Description", font=("Segoe UI", 15, "bold"), text_color="#1F2937").pack(anchor="w", pady=(15, 5))
-        ctk.CTkLabel(info_frame, text=movie_data["description"], font=("Segoe UI", 13), text_color="#4B5563", wraplength=750, justify="left").pack(anchor="w")
+            button_frame,
+            text = "Manage Movies",
+            width = 200, 
+            height = 45,
+            fg_color = "#2563EB",
+            hover_color = "#1D4ED8",
+            command = self.show_admin_movie_list
+        ).pack(side = "left", padx = 15)
 
 
-
+    #admin dashboard    
     def show_add_movie_screen(self):
         self.clear_window()
         self.root.title("Admin - Add Movie")
 
-        card = ctk.CTkFrame(self.root, 
-                            width=600, 
-                            height=720, 
-                            corner_radius=20, 
-                            fg_color="#FFFFFF")
+        card = ctk.CTkFrame(
+            self.root,
+            width=600,
+            height=720,
+            corner_radius=20,
+            fg_color="#FFFFFF"
+        )
         card.place(relx=0.5, rely=0.5, anchor="center")
 
-        ctk.CTkLabel(card, 
-                     text="Add New Movie", 
-                     font=("Segoe UI", 24, "bold")
-                     ).place(relx=0.5, y=40, anchor="center")
+        # Page Title
+        ctk.CTkLabel(
+            card,
+            text="Add New Movie",
+            font=("Segoe UI", 24, "bold")
+        ).place(relx=0.5, y=40, anchor="center")
 
-        ctk.CTkLabel(card, 
-                     text="Movie Title", 
-                     font=("Segoe UI", 13, "bold")
-                     ).place(x=50, y=90)
-        self.movie_title_entry = ctk.CTkEntry(card, 
-                                              width=500, 
-                                              height=40, 
-                                              placeholder_text="Enter movie title")
+        # Movie Title
+        ctk.CTkLabel(
+            card,
+            text="Movie Title",
+            font=("Segoe UI", 13, "bold")
+        ).place(x=50, y=90)
+
+        self.movie_title_entry = ctk.CTkEntry(
+            card,
+            width=500,
+            height=40,
+            placeholder_text="Enter movie title"
+        )
         self.movie_title_entry.place(x=50, y=120)
 
-        ctk.CTkLabel(card, 
-                     text="Genre", 
-                     font=("Segoe UI", 13, "bold")
-                     ).place(x=50, y=175)
-        self.movie_genre_entry = ctk.CTkEntry(card, 
-                                              width=500, 
-                                              height=40, 
-                                              placeholder_text="Enter movie genre")
+        # Genre
+        ctk.CTkLabel(
+            card,
+            text="Genre",
+            font=("Segoe UI", 13, "bold")
+        ).place(x=50, y=175)
+
+        self.movie_genre_entry = ctk.CTkEntry(
+            card,
+            width=500,
+            height=40,
+            placeholder_text="Enter movie genre"
+        )
         self.movie_genre_entry.place(x=50, y=205)
 
-        ctk.CTkLabel(card, 
-                     text="Year", 
-                     font=("Segoe UI", 13, "bold")
-                     ).place(x=50, y=260)
-        self.movie_year_entry = ctk.CTkEntry(card, 
-                                             width=500, 
-                                             height=40, 
-                                             placeholder_text="Enter release year")
+        # Release Year
+        ctk.CTkLabel(
+            card,
+            text="Year",
+            font=("Segoe UI", 13, "bold")
+        ).place(x=50, y=260)
+
+        self.movie_year_entry = ctk.CTkEntry(
+            card,
+            width=500,
+            height=40,
+            placeholder_text="Enter release year"
+        )
         self.movie_year_entry.place(x=50, y=290)
 
-        ctk.CTkLabel(card, 
-                     text="Description", 
-                     font=("Segoe UI", 13, "bold")
-                     ).place(x=50, y=345)
-        self.movie_desc_entry = ctk.CTkTextbox(card, 
-                                               width=500, 
-                                               height=100)
+        # Description
+        ctk.CTkLabel(
+            card,
+            text="Description",
+            font=("Segoe UI", 13, "bold")
+        ).place(x=50, y=345)
+
+        self.movie_desc_entry = ctk.CTkTextbox(
+            card,
+            width=500,
+            height=100
+        )
         self.movie_desc_entry.place(x=50, y=375)
 
-        ctk.CTkLabel(card, 
-                     text="Movie Poster", 
-                     font=("Segoe UI", 13, "bold")
-                     ).place(x=50, y=495)
+        # Movie Poster
+        ctk.CTkLabel(
+            card,
+            text="Movie Poster",
+            font=("Segoe UI", 13, "bold")
+        ).place(x=50, y=495)
+
         self.poster_path = None
 
         self.poster_label = ctk.CTkLabel(
-            card, 
-            text="No poster selected", 
-            width=200,  
+            card,
+            text="No poster selected",
+            width=200,
             height=65,
-            fg_color="#E5E7EB", corner_radius=10
+            fg_color="#E5E7EB",
+            corner_radius=10
         )
         self.poster_label.place(x=50, y=525)
 
-        ctk.CTkButton(card, 
-                      text="Choose Poster", 
-                      width=180, 
-                      height=40, 
-                      command=self.select_poster
-                      ).place(x=300, y=537)
-
-        ctk.CTkButton(card, 
-                      text="Add Movie", 
-                      width=500, 
-                      height=40, 
-                      fg_color="#2563EB", 
-                      command=self.save_new_movie
-                      ).place(x=50, y=615)
-
+        # Choose Poster Button
         ctk.CTkButton(
-            card, 
-            text="Back to Dashboard", 
-            width=500, 
-            height=35, 
+            card,
+            text="Choose Poster",
+            width=180,
+            height=40,
+            command=self.select_poster
+        ).place(x=300, y=537)
+
+        # Add Movie Button
+        ctk.CTkButton(
+            card,
+            text="Add Movie",
+            width=500,
+            height=40,
+            fg_color="#2563EB",
+            command=self.save_new_movie
+        ).place(x=50, y=615)
+
+        # Back to Dashboard Button
+        ctk.CTkButton(
+            card,
+            text="Back to Dashboard",
+            width=500,
+            height=35,
             fg_color="#6B7280",
             command=lambda: self.show_admin_dashboard(self.current_username)
         ).place(x=50, y=665)
 
     def save_new_movie(self):
+        # Get movie details
         title = self.movie_title_entry.get().strip()
-        genre = self.movie_genre_entry.get().strip().lower()
+        genre = self.movie_genre_entry.get().strip()
         year = self.movie_year_entry.get().strip()
         desc = self.movie_desc_entry.get("1.0", "end").strip()
 
+        # Check required fields
         if not title or not genre or not year or not desc:
             messagebox.showerror("Error", "All fields are required!")
             return
 
+        # Check duplicate movie title
         if title in self.movies:
-            messagebox.showerror("Error", "Movie already exists in the catalog.")
+            messagebox.showerror(
+                "Error",
+                "Movie already exists in the catalog."
+            )
             return
 
+        # Check poster selection
         if not self.poster_path or not os.path.isfile(self.poster_path):
-            messagebox.showerror("Error", "Please select a valid movie poster.")
+            messagebox.showerror(
+                "Error",
+                "Please select a valid movie poster."
+            )
             return
 
+        # Create movie_posters folder
         os.makedirs("movie_posters", exist_ok=True)
+
+        # Get poster extension
         extension = os.path.splitext(self.poster_path)[1].lower()
-        safe_title = "".join(char for char in title if char not in '<>:"/\\|?*').strip().rstrip(".")
+
+        # Clean movie title for filename
+        safe_title = "".join(
+            char for char in title
+            if char not in '<>:"/\\|?*'
+        ).strip().rstrip(".")
 
         if not safe_title:
-            messagebox.showerror("Error", "Movie title cannot be used as a poster filename.")
+            messagebox.showerror(
+                "Error",
+                "Movie title cannot be used as a poster filename."
+            )
             return
 
+        # Use movie title as poster filename
         poster_filename = f"{safe_title}{extension}"
         poster_dest = os.path.join("movie_posters", poster_filename)
 
+        # Avoid overwriting an existing poster
         if os.path.exists(poster_dest):
-            messagebox.showerror("Error", "A poster with this filename already exists. Please use another movie title.")
+            messagebox.showerror(
+                "Error",
+                "A poster with this filename already exists. Please use another movie title."
+            )
             return
 
+        # Copy poster into project folder
         try:
             shutil.copy2(self.poster_path, poster_dest)
+
+            # Save movie details
             self.movies[title] = {
                 "year": year,
                 "genre": genre,
                 "description": desc,
-                "poster": poster_dest,
-                "rating": 0.0,
-                "total_votes": 0,
+                "poster": poster_dest
             }
+
             self.save_movies(self.movies)
+
         except Exception as e:
+            # Remove copied poster if saving fails
             if os.path.exists(poster_dest):
                 os.remove(poster_dest)
+
             self.movies.pop(title, None)
-            messagebox.showerror("Error", f"Unable to save movie:\n{e}")
+
+            messagebox.showerror(
+                "Error",
+                f"Unable to save movie:\n{e}"
+            )
             return
 
-        messagebox.showinfo("Success", f"Movie '{title}' added successfully!")
+        messagebox.showinfo(
+            "Success",
+            f"Movie '{title}' added successfully!"
+        )
+
         self.show_admin_movie_list()
 
     def select_poster(self):
         file_path = filedialog.askopenfilename(
             title="Select Movie Poster",
-            filetypes=[("Image Files", "*.png *.jpg *.jpeg")]
+            filetypes=[("Image Files", "*.png *.jpg *.jpeg")
+            ]
         )
+
         if file_path:
             self.poster_path = file_path
-            self.poster_label.configure(text=os.path.basename(file_path))
+
+            self.poster_label.configure(
+                text=os.path.basename(file_path)
+            )
 
     def show_admin_movie_list(self):
         """Admin catalog view with ability to delete movies."""
@@ -754,73 +733,61 @@ class Movie:
         self.root.title("Admin - Manage Movies")
 
         card = ctk.CTkFrame(
-            self.root, 
-            width=750, 
-            height=650,
+            self.root, width=750, height=650, 
             corner_radius=20, 
-            fg_color="#FFFFFF",
-            border_width=1, 
-            border_color="#E1E4E8"
-        )
+            fg_color="#FFFFFF", 
+            border_width=1, border_color="#E1E4E8")
         card.place(relx=0.5, rely=0.5, anchor="center")
 
         ctk.CTkLabel(
-            card, text="Movie Catalog Management",
+            card, 
+            text="Movie Catalog Management", 
             font=("Segoe UI", 22, "bold"), 
             text_color="#1A1A1A"
         ).place(relx=0.5, y=40, anchor="center")
 
-        scroll_frame = ctk.CTkScrollableFrame(card, 
-                                              width=670, 
-                                              height=430, 
-                                              fg_color="#F9FAFB")
+        scroll_frame = ctk.CTkScrollableFrame(card, width=670, height=430, fg_color="#F9FAFB")
         scroll_frame.place(relx=0.5, y=90, anchor="n")
 
         if not self.movies:
             ctk.CTkLabel(
                 scroll_frame, 
-                text="No movies available.",
+                text="No movies available.", 
                 font=("Segoe UI", 14), 
-                text_color="#6E7781"
-            ).pack(pady=30)
+                text_color="#6E7781").pack(pady=30)
         else:
             for title, data in self.movies.items():
                 row = ctk.CTkFrame(
                     scroll_frame, 
-                    fg_color="#FFFFFF",
+                    fg_color="#FFFFFF", 
                     corner_radius=10, 
-                    border_width=1, 
-                    border_color="#E5E7EB"
-                )
+                    border_width=1, border_color="#E5E7EB")
                 row.pack(fill="x", pady=5, padx=5)
 
                 info_text = f"🎬 {title} ({data.get('year', 'N/A')}) - Genre: {data.get('genre', 'N/A')}"
                 ctk.CTkLabel(
                     row, 
-                    text=info_text,
+                    text=info_text, 
                     font=("Segoe UI", 13, "bold"), 
-                    text_color="#111827"
-                ).pack(side="left", padx=15, pady=12)
+                    text_color="#111827").pack(side="left", padx=15, pady=12)
 
+                # Admin delete capability button
                 del_btn = ctk.CTkButton(
                     row, 
                     text="Delete", 
                     width=80, 
-                    height=30,
-                    fg_color="#DC2626", 
-                    hover_color="#B91C1C",
-                    font=("Segoe UI", 11, "bold"),
-                    command=lambda t=title: self.delete_movie(t)
-                )
+                    height=30, 
+                    fg_color="#DC2626", hover_color="#B91C1C", 
+                    font=("Segoe UI", 11, "bold"), 
+                    command=lambda t=title: self.delete_movie(t))
                 del_btn.pack(side="right", padx=15, pady=12)
 
         ctk.CTkButton(
-            card, text="Back to Dashboard", 
-            width=200, 
-            height=40,
-            fg_color="#6B7280", 
-            hover_color="#4B5563",
-            font=("Segoe UI", 13, "bold"),
+            card, 
+            text="Back to Dashboard", 
+            width=200, height=40, 
+            fg_color="#6B7280", hover_color="#4B5563", 
+            font=("Segoe UI", 13, "bold"), 
             command=lambda: self.show_admin_dashboard(self.current_username)
         ).place(relx=0.5, y=580, anchor="center")
 
@@ -828,9 +795,16 @@ class Movie:
         if title not in self.movies:
             return
 
-        confirm = messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete '{title}'?")
+        confirm = messagebox.askyesno(
+            "Confirm Delete",
+            f"Are you sure you want to delete '{title}'?"
+        )
+
         if confirm:
+            #Get poster path 
             poster_path = self.movies[title].get("poster")
+
+            #Delete movie details
             del self.movies[title]
             self.save_movies(self.movies)
 
@@ -838,152 +812,334 @@ class Movie:
                 try:
                     os.remove(poster_path)
                 except Exception as e:
-                    messagebox.showwarning("Warning", f"Movie deleted but failed to remove poster:\n{e}")
+                    messagebox.showwarning(
+                        "Warning",
+                        f"Movie deleted but failed to remove poster:\n{e}"
+                    )
 
-            messagebox.showinfo("Deleted", f"Movie '{title}' has been deleted.")
+            messagebox.showinfo(
+                "Deleted",
+                f"Movie '{title}' has been deleted."
+            )
             self.show_admin_movie_list()
 
-    def show_admin_profile(self,username):
-        self.clear_window()
-        self.root.title("Admin Profile - Movie Recommendation")
 
+
+    def bind_click_recursive(self, widget, callback):
+        widget.bind("<Button-1>", callback)
+
+        for child in widget.winfo_children():
+            self.bind_click_recursive(child, callback)
+
+    #CUSTOMER / USER PORTAL
+    def show_customer_dashboard(self, username):
+        """Displays the Customer Portal matching your custom wireframe design."""
+        self.clear_window()
+        self.root.title("Customer Portal - Movie Recommendation")
+
+        # Main container filling the window
         main_container = ctk.CTkFrame(self.root, fg_color="#E5E7EB")
         main_container.pack(fill="both", expand=True)
 
+        # --- 1. TOP HEADER FRAME (Logo, Search, Wishlist, Profile) ---
         header_frame = ctk.CTkFrame(main_container, height=80, fg_color="#89B5F8", corner_radius=0)
         header_frame.pack(fill="x", side="top")
         header_frame.pack_propagate(False)
-        ctk.CTkLabel(header_frame, text="Admin Profile", font=("Segoe UI", 20, "bold"), text_color="#1F2937").pack(side="left", padx=30)
 
-        content_area = ctk.CTkFrame(main_container, fg_color="#C1D7F9", corner_radius=12)
-        content_area.pack(fill="both", expand=True, padx=20, pady=15)
+        # Logo on the left (Displays image if loaded, otherwise falls back to placeholder)
+        if hasattr(self, 'logo_img') and self.logo_img:
+            logo_label = ctk.CTkLabel(header_frame, text="", image=self.logo_img)
+            logo_label.pack(side="left", padx=30)
+        else:
+            logo_box = ctk.CTkFrame(header_frame, width=110, height=45, fg_color="#E5E7EB", corner_radius=8)
+            logo_box.pack(side="left", padx=30)
+            ctk.CTkLabel(logo_box, text="logo", font=("Segoe UI", 14, "bold"), text_color="#374151").place(relx=0.5, rely=0.5, anchor="center")
 
-        profile_card = ctk.CTkFrame(
-            content_area, width=480, height=340, fg_color="#FFFFFF",
-            corner_radius=15, border_width=1, border_color="#E5E7EB"
+        # Search bar in the center
+        search_entry = ctk.CTkEntry(
+            header_frame, width=380, height=40, 
+            placeholder_text="search movies...", corner_radius=8, font=("Segoe UI", 13)
         )
-        profile_card.place(relx=0.5, rely=0.5, anchor="center")
-        profile_card.pack_propagate(False)
+        search_entry.pack(side="left", padx=60)
 
-        ctk.CTkLabel(profile_card, text="👤", font=("Segoe UI", 54)).pack(pady=(30, 10))
-        ctk.CTkLabel(profile_card, text="Account Information", font=("Segoe UI", 18, "bold"), text_color="#1F2937").pack(pady=(0, 15))
-
-        info_box = ctk.CTkFrame(profile_card, fg_color="#F3F4F6", corner_radius=8, width=360, height=50)
-        info_box.pack(pady=5)
-        info_box.pack_propagate(False)
-        ctk.CTkLabel(info_box, text=f"Username:  {username}", font=("Segoe UI", 14, "bold"), text_color="#374151").place(relx=0.5, rely=0.5, anchor="center")
-
-        btn_frame = ctk.CTkFrame(profile_card, fg_color="transparent")
-        btn_frame.pack(side="bottom", pady=30)
-
-        back_btn = ctk.CTkButton(
-            btn_frame, text="Back to Main Page", width=160, height=40,
-            font=("Segoe UI", 13, "bold"), fg_color="#6B7280", hover_color="#4B5563",
-            corner_radius=8, command=lambda: self.show_admin_dashboard(username)
+        # Right side items: Logout, Wishlist (Heart), and Profile icon
+        logout_btn = ctk.CTkButton(
+            header_frame, text="Logout", width=80, height=38, 
+            font=("Segoe UI", 12, "bold"), fg_color="#DC2626", hover_color="#B91C1C", 
+            corner_radius=8, command=self.show_login_screen
         )
-        back_btn.pack(side="left", padx=10)
+        logout_btn.pack(side="right", padx=25)
 
-        edit_btn = ctk.CTkButton(
-            btn_frame, text="Edit Profile", width=160, height=40,
-            font=("Segoe UI", 13, "bold"), fg_color="#3E75E3", hover_color="#2563EB",
-            corner_radius=8, command=lambda: self.show_admin_edit_profile(username)
+        heart_btn = ctk.CTkButton(
+            header_frame, text="♡", width=45, height=38, 
+            font=("Segoe UI", 18), fg_color="#F3F4F6", text_color="#1F2937", 
+            hover_color="#E5E7EB", corner_radius=8
         )
-        edit_btn.pack(side="left", padx=10)
+        heart_btn.pack(side="right", padx=5)
 
-    def show_admin_edit_profile(self, username):
-        self.clear_window()
-        self.root.title("Edit Profile - Movie Recommendation")
-
-        main_container = ctk.CTkFrame(self.root, fg_color="#E5E7EB")
-        main_container.pack(fill="both", expand=True)
-
-        header_frame = ctk.CTkFrame(main_container, height=80, fg_color="#89B5F8", corner_radius=0)
-        header_frame.pack(fill="x", side="top")
-        header_frame.pack_propagate(False)
-        ctk.CTkLabel(header_frame, text="Edit Profile", font=("Segoe UI", 20, "bold"), text_color="#1F2937").pack(side="left", padx=30)
-
-        content_area = ctk.CTkFrame(main_container, fg_color="#C1D7F9", corner_radius=12)
-        content_area.pack(fill="both", expand=True, padx=20, pady=15)
-
-        edit_card = ctk.CTkFrame(
-            content_area, width=500, height=460, fg_color="#FFFFFF",
-            corner_radius=15, border_width=1, border_color="#E5E7EB"
+        profile_icon_btn = ctk.CTkButton(
+            header_frame, text="👤", width=45, height=38, 
+            font=("Segoe UI", 16), fg_color="#F3F4F6", text_color="#1F2937", 
+            hover_color="#E5E7EB", corner_radius=8,
+            command=lambda: messagebox.showinfo("Profile", f"Logged in as: {username}\nRole: Customer")
         )
-        edit_card.place(relx=0.5, rely=0.5, anchor="center")
-        edit_card.pack_propagate(False)
+        profile_icon_btn.pack(side="right", padx=5)
 
-        ctk.CTkLabel(edit_card, text="Update Account Details", font=("Segoe UI", 18, "bold"), text_color="#1F2937").pack(pady=(25, 15))
+        portal_label = ctk.CTkLabel(header_frame, text="Customer portal", font=("Segoe UI", 13, "bold"), text_color="#F0F2F5")
+        portal_label.pack(side="right", padx=15)
 
-        ctk.CTkLabel(edit_card, text="Username:", font=("Segoe UI", 13, "bold"), text_color="#374151").pack(anchor="w", padx=60)
-        username_entry = ctk.CTkEntry(edit_card, width=380, height=38, font=("Segoe UI", 13), corner_radius=8)
-        username_entry.insert(0, username)
-        username_entry.pack(pady=(5, 15))
+        # --- 2. SCROLLABLE CONTENT AREA ---
+        scroll_content = ctk.CTkScrollableFrame(main_container, fg_color="#C1D7F9", width=1140, height=730)
+        scroll_content.pack(fill="both", expand=True, padx=20, pady=15)
 
-        ctk.CTkLabel(edit_card, text="New Password (leave blank to keep current):", font=("Segoe UI", 13, "bold"), text_color="#374151").pack(anchor="w", padx=60)
-        new_pass_entry = ctk.CTkEntry(edit_card, width=380, height=38, show="*", placeholder_text="Enter new password", font=("Segoe UI", 13), corner_radius=8)
-        new_pass_entry.pack(pady=(5, 15))
+        # --- 3. TODAY RECOMMENDATION SECTION ---
+        rec_title = ctk.CTkLabel(scroll_content, text="Today recommendation:", font=("Segoe UI", 16, "bold"), text_color="#1F2937")
+        rec_title.pack(anchor="w", padx=10, pady=(10, 8))
 
-        ctk.CTkLabel(edit_card, text="Confirm New Password:", font=("Segoe UI", 13, "bold"), text_color="#374151").pack(anchor="w", padx=60)
-        confirm_pass_entry = ctk.CTkEntry(edit_card, width=380, height=38, show="*", placeholder_text="Confirm new password", font=("Segoe UI", 13), corner_radius=8)
-        confirm_pass_entry.pack(pady=(5, 10))
+        banner_card = ctk.CTkFrame(scroll_content, width=1100, height=220, fg_color="#FDFDFD", corner_radius=15, border_width=1, border_color="#E5E7EB")
+        banner_card.pack(padx=10, pady=5)
+        banner_card.pack_propagate(False)
 
-        status_label = ctk.CTkLabel(edit_card, text="", font=("Segoe UI", 12, "bold"), text_color="#DC2626")
-        status_label.pack(pady=5)
+        ctk.CTkLabel(banner_card, text="recommendation movie", font=("Segoe UI", 26, "bold"), text_color="#1A1A1A").place(relx=0.5, rely=0.45, anchor="center")
+        ctk.CTkLabel(banner_card, text="Explore today's hand-picked top trending movie feature!", font=("Segoe UI", 13), text_color="#6E7781").place(relx=0.5, rely=0.62, anchor="center")
 
-        def save_changes():
-                new_user = username_entry.get().strip().lower()
-                new_pw = new_pass_entry.get().strip()
-                confirm_pw = confirm_pass_entry.get().strip()
-    
-                if not new_user:
-                    status_label.configure(text="Username cannot be empty.", text_color="#DC2626")
-                    return
-    
-                if new_pw or confirm_pw:
-                    if new_pw != confirm_pw:
-                        status_label.configure(text="Passwords do not match!", text_color="#DC2626")
-                        return
-    
-                is_valid, error_msg = self.validate_credentials(new_user, new_pw, require_password=False)
-                if not is_valid:
-                    status_label.configure(text=error_msg, text_color="#DC2626")
-                    return
-    
-                if new_user != username:
-                    if new_user in self.users:
-                        status_label.configure(text="Username already taken!", text_color="#DC2626")
-                        return
-                    user_record = self.users.pop(username, {"password": new_pw, "role": "admin"})
-                    if new_pw:
-                        user_record["password"] = new_pw
-                    self.users[new_user] = user_record
-                    if hasattr(self, "user_favorites") and username in self.user_favorites:
-                        self.user_favorites[new_user] = self.user_favorites.pop(username)
-                elif new_pw and username in self.users:
-                    self.users[username]["password"] = new_pw
-    
-                self.save_users(self.users)
-                self.show_admin_profile(new_user)
-    
-        btn_frame = ctk.CTkFrame(edit_card, fg_color="transparent")
-        btn_frame.pack(side="bottom", pady=25)
-    
-        cancel_btn = ctk.CTkButton(
-                btn_frame, text="Cancel", width=160, height=40,
-                font=("Segoe UI", 13, "bold"), fg_color="#6B7280", hover_color="#4B5563",
-                corner_radius=8, command=lambda: self.show_admin_profile(username)
+        # --- 4. MOVIE GENRE SECTION ---
+        genre_container = ctk.CTkFrame(scroll_content, fg_color="#89B5F8", height=60, corner_radius=10, border_width=1, border_color="#E5E7EB")
+        genre_container.pack(fill="x", padx=10, pady=15)
+        genre_container.pack_propagate(False)
+
+        genre_label = ctk.CTkLabel(genre_container, text="movie genre", font=("Segoe UI", 13, "bold"), text_color="#333333")
+        genre_label.pack(side="left", padx=20)
+
+        genres = ["romantic", "action", "comedy", "sci-fi", "horror", "drama"]
+        for g in genres:
+            g_btn = ctk.CTkButton(
+                genre_container, text=g, width=95, height=32, corner_radius=16, 
+                fg_color="#F3F4F6", text_color="#374151", hover_color="#E5E7EB", 
+                font=("Segoe UI", 12), border_width=1, border_color="#D1D5DB"
             )
-        cancel_btn.pack(side="left", padx=10)
-    
-        save_btn = ctk.CTkButton(
-                btn_frame, text="Save Changes", width=160, height=40,
-                font=("Segoe UI", 13, "bold"), fg_color="#16A34A", hover_color="#15803D",
-                corner_radius=8, command=save_changes
-            )
-        save_btn.pack(side="left", padx=10)
+            g_btn.pack(side="left", padx=6)
+
+        # --- 5. MOVIE GRID SECTION (3 Columns Grid matching sketch) ---
+        grid_label = ctk.CTkLabel(scroll_content, text="Popular Catalog", font=("Segoe UI", 16, "bold"), text_color="#1F2937")
+        grid_label.pack(anchor="w", padx=10, pady=(10, 5))
+
+        grid_frame = ctk.CTkFrame(scroll_content, fg_color="transparent")
+        grid_frame.pack(fill="x", padx=10, pady=5)
+
         
+        # Display movies added by Admin
+        movie_list = list(self.movies.items())
 
+        # Keep movie poster references
+        self.movie_poster_images = []
 
+        for row_idx in range((len(movie_list) + 2) // 3):
+            row_box = ctk.CTkFrame(grid_frame, fg_color="transparent")
+            row_box.pack(fill="x", pady=10)
+
+            for col_idx in range(3):
+                item_index = row_idx * 3 + col_idx
+
+                if item_index < len(movie_list):
+                    m_title, m_data = movie_list[item_index]
+
+                    # Individual movie card container
+                    card_item = ctk.CTkFrame(
+                        row_box, width=350, height=240, fg_color="#FFFFFF",
+                        corner_radius=12, border_width=1, border_color="#E5E7EB"
+                    )
+                    card_item.pack(side="left", padx=12, expand=True)
+                    card_item.pack_propagate(False)
+
+                    # Movie Poster
+                    poster_path = m_data.get("poster", "")
+
+                    if poster_path and os.path.exists(poster_path):
+                        try:
+                            poster_image = Image.open(poster_path)
+
+                            poster_ctk_image = ctk.CTkImage(
+                                light_image=poster_image,
+                                dark_image=poster_image,
+                                size=(110, 145)
+                            )
+
+                            self.movie_poster_images.append(poster_ctk_image)
+
+                            ctk.CTkLabel(
+                                card_item,
+                                text="",
+                                image = poster_ctk_image
+                            ).pack(pady=12)
+
+                        except Exception:
+                            img_box = ctk.CTkFrame(
+                                card_item, width=110, height=145,
+                                fg_color="#E5E7EB", corner_radius=8
+                            )
+                            img_box.pack(pady=12)
+
+                            ctk.CTkLabel(
+                                img_box,
+                                text="Poster unavailable",
+                                font=("Segoe UI", 13, "italic"),
+                                text_color="#6B7280"
+                            ).place(relx=0.5, rely=0.5, anchor="center")
+
+                    else:
+                        img_box = ctk.CTkFrame(
+                            card_item, width=110, 
+                            height=145,
+                            fg_color="#E5E7EB",
+                            corner_radius=8
+                        )
+                        img_box.pack(pady=12)
+
+                        ctk.CTkLabel(
+                            img_box,
+                            text="movie image",
+                            font=("Segoe UI", 13, "italic"),
+                            text_color="#6B7280"
+                        ).place(relx=0.5, rely=0.5, anchor="center")
+
+                    # Movie text details under the image box
+                    ctk.CTkLabel(
+                        card_item,
+                        text=m_title,
+                        font=("Segoe UI", 13, "bold"),
+                        text_color="#111827"
+                    ).pack(anchor="w", padx=20)
+                    
+                    m_info = f"{m_data.get('genre', 'N/A')} | {m_data.get('year', 'N/A')}"
+
+                    ctk.CTkLabel(
+                        card_item,
+                        text=m_info,
+                        font=("Segoe UI", 11),
+                        text_color="#6B7280"
+                    ).pack(anchor="w", padx=20)
+
+                    #make the entire card clickable to show movie details
+                    click_command = lambda e, t=m_title, d=m_data:(
+                        self.show_movie_details(t, d, username)
+                    )
+
+                    self.bind_click_recursive(card_item, click_command)
+
+    def show_movie_details(self, title, data, username):
+        """Display full details of a selected movie."""
+        self.clear_window()
+        self.root.title("Movie Details")
+
+        card = ctk.CTkFrame(
+            self.root,
+            width=750,
+            height=650,
+            corner_radius=20,
+            fg_color="#FFFFFF",
+            border_width=1,
+            border_color="#E1E4E8"
+        )
+        card.place(relx=0.5, rely=0.5, anchor="center")
+
+        # Movie Title
+        ctk.CTkLabel(
+            card,
+            text=title,
+            font=("Segoe UI", 24, "bold"),
+            text_color="#111827"
+        ).place(relx=0.5, y=50, anchor="center")
+
+        # Genre and Year
+        info_text = (
+            f"Genre: {data.get('genre', 'N/A')}  |  "
+            f"Year: {data.get('year', 'N/A')}"
+        )
+
+        ctk.CTkLabel(
+            card,
+            text=info_text,
+            font=("Segoe UI", 13),
+            text_color="#6B7280"
+        ).place(relx=0.5, y=100, anchor="center")
+
+        # Description
+        ctk.CTkLabel(
+            card,
+            text="Description",
+            font=("Segoe UI", 15, "bold"),
+            text_color="#111827"
+        ).place(x=40, y=150)
+
+        description = ctk.CTkTextbox(
+            card,
+            width=670,
+            height=300,
+            font=("Segoe UI", 13),
+            wrap="word"
+        )
+        description.place(x=40, y=185)
+
+        description.insert(
+            "1.0",
+            data.get("description", "No description available.")
+        )
+        description.configure(state="disabled")
+
+        # Back Button
+        ctk.CTkButton(
+            card,
+            text="Back to Dashboard",
+            width=200,
+            height=40,
+            fg_color="#6B7280",
+            hover_color="#4B5563",
+            command=lambda: self.show_customer_dashboard(username)
+        ).place(relx=0.5, y=570, anchor="center")
+
+    def show_customer_movie_catalog(self, username):
+        """Read-only view for customers to explore movie recommendations."""
+        self.clear_window()
+        self.root.title("Browse Movies - Recommendations")
+
+        card = ctk.CTkFrame(self.root, width=750, height=650, corner_radius=20, fg_color="#FFFFFF", border_width=1, border_color="#E1E4E8")
+        card.place(relx=0.5, rely=0.5, anchor="center")
+
+        ctk.CTkLabel(card, text="Recommended Movies For You", font=("Segoe UI", 22, "bold"), text_color="#1A1A1A").place(relx=0.5, y=40, anchor="center")
+
+        scroll_frame = ctk.CTkScrollableFrame(card, width=670, height=430, fg_color="#F9FAFB")
+        scroll_frame.place(relx=0.5, y=90, anchor="n")
+
+        if not self.movies:
+            ctk.CTkLabel(scroll_frame, text="No recommendations available right now.", font=("Segoe UI", 14), text_color="#6E7781").pack(pady=30)
+        else:
+            for title, data in self.movies.items():
+                row = ctk.CTkFrame(scroll_frame, fg_color="#FFFFFF", corner_radius=10, border_width=1, border_color="#E5E7EB")
+                row.pack(fill="x", pady=6, padx=5)
+
+                ctk.CTkLabel(
+                    row, 
+                    text=f"🎬 {title} {data.get('year', 'N/A')}", 
+                    font=("Segoe UI", 13, "bold"), 
+                    text_color="#111827").pack(anchor="w", padx=15, pady=(10, 2))
+                
+                ctk.CTkLabel(
+                    row, 
+                    text=f"Genre: {data.get('genre', 'N/A')}", 
+                    font=("Segoe UI", 11), text_color="#4B5563").pack(anchor="w", padx=15, pady=(0, 10))
+
+        ctk.CTkButton(
+            card, 
+            text="Back to Dashboard", 
+            width=200, height=40, 
+            fg_color="#6B7280", hover_color="#4B5563", 
+            font=("Segoe UI", 13, "bold"), 
+            command=lambda: self.show_customer_dashboard(username)
+        ).place(relx=0.5, y=580, anchor="center")
+
+    def open_movie_details(event, title, data):
+        self.show_movie_details(title, data, self.current_username)
 
 if __name__ == "__main__":
     Movie()
