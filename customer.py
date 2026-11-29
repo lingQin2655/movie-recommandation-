@@ -3,10 +3,10 @@ from tkinter import messagebox, filedialog
 from PIL import Image
 import json
 import os
-from Movie import movie
+from Movie import Movie
 
 
-class Customer(movie):
+class Customer(Movie):
     """Customer portal inheriting shared functionality from Movie."""
 
     def __init__(self, root=None, username=None, start_loop=False):
