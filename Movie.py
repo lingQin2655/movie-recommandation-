@@ -10,7 +10,7 @@ import uuid
 ctk.set_appearance_mode("Light")
 ctk.set_default_color_theme("blue")
 
-class Movie:
+class Movies:
     def __init__(self):
         # Initialize the main window
         self.root = ctk.CTk()
