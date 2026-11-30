@@ -601,16 +601,35 @@ class Customer(Movies):
                     m_title, m_info = movie["title"], movie["info"]
 
                     card_item = ctk.CTkFrame(
-                        row_box, width=350, height=260, fg_color="#FFFFFF",
+                        row_box, width=320, height=495, fg_color="#FFFFFF",
                         corner_radius=12, border_width=1, border_color="#E5E7EB"
                     )
                     card_item.pack(side="left", padx=12, expand=True)
                     card_item.pack_propagate(False)
 
-                    img_box = ctk.CTkFrame(card_item, width=110, height=145, fg_color="#E5E7EB", corner_radius=8)
-                    img_box.pack(pady=12)
-                    img_label = ctk.CTkLabel(img_box, text="movie image", font=("Segoe UI", 13, "italic"), text_color="#6B7280")
-                    img_label.place(relx=0.5, rely=0.5, anchor="center")
+                    poster_path = movie.get("poster", "")
+                    if poster_path and os.path.exists(poster_path):
+                        try:
+                            poster_image = Image.open(poster_path)
+                            poster_ctk_image = ctk.CTkImage(
+                               light_image=poster_image, dark_image=poster_image, size=(270, 400)
+                            )
+                            self.movie_poster_images.append(poster_ctk_image)
+                            img_widget = ctk.CTkLabel(card_item, text="", image=poster_ctk_image)
+                            img_widget.pack(pady=12)
+                            clickable_widgets = (card_item, img_widget)
+                        except Exception:
+                            img_box = ctk.CTkFrame(card_item, width=110, height=145, fg_color="#E5E7EB", corner_radius=8)
+                            img_box.pack(pady=12)
+                            img_label = ctk.CTkLabel(img_box, text="Poster unavailable", font=("Segoe UI", 13, "italic"), text_color="#6B7280")
+                            img_label.place(relx=0.5, rely=0.5, anchor="center")
+                            clickable_widgets = (card_item, img_box, img_label)
+                    else:
+                        img_box = ctk.CTkFrame(card_item, width=110, height=145, fg_color="#E5E7EB", corner_radius=8)
+                        img_box.pack(pady=12)
+                        img_label = ctk.CTkLabel(img_box, text="movie image", font=("Segoe UI", 13, "italic"), text_color="#6B7280")
+                        img_label.place(relx=0.5, rely=0.5, anchor="center")
+                        clickable_widgets = (card_item, img_box, img_label)
 
                     title_label = ctk.CTkLabel(card_item, text=m_title, font=("Segoe UI", 13, "bold"), text_color="#111827")
                     title_label.pack(anchor="w", padx=20)
@@ -618,7 +637,7 @@ class Customer(Movies):
                     info_label = ctk.CTkLabel(card_item, text=m_info, font=("Segoe UI", 11), text_color="#6B7280")
                     info_label.pack(anchor="w", padx=20)
 
-                    for widget in (card_item, img_box, img_label, title_label, info_label):
+                    for widget in (*clickable_widgets, title_label, info_label):
                         widget.bind("<Button-1>", lambda e, mov=movie: self.show_movie_introduction_customer(mov, username))
                         widget.configure(cursor="hand2")
 
