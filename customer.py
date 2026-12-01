@@ -5,7 +5,6 @@ from Movie import Movies
 
 
 class Customer(Movies):
-    """Customer portal inheriting shared functionality from Movie."""
 
     def __init__(self, root=None, users=None, movies=None, user_favorites=None, launch_login=False):
         super().__init__(
@@ -15,7 +14,7 @@ class Customer(Movies):
             user_favorites=user_favorites,
             launch_login=launch_login,
         )
-
+    #Show the logo on the top left
     def logo_image(self, size=(120, 100)):
             logo_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo.png")
             if not os.path.exists(logo_path):
