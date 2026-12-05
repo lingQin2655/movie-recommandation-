@@ -96,6 +96,7 @@ class Customer(Movies):
         )
         rec_title.pack(anchor="w", padx=10, pady=(10, 8))
 
+        #Recommendation movie banner
         banner_card = ctk.CTkFrame(
             scroll_content, width=1100, height=220,
             fg_color="#FDFDFD", corner_radius=15,
