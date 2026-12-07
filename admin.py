@@ -11,9 +11,7 @@ import uuid
 
 
 class Admin(Movies):
-    #Defines a helper method that returns a scaled logo image, defaulting to 120 px width and 100 px tall
     def logo_image(self, size=(120, 100)):
-            #Finds logo.png in the exact same folder where this Python file live
             logo_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo.png")
             if not os.path.exists(logo_path):
                 return None
@@ -38,12 +36,12 @@ class Admin(Movies):
         main_container = ctk.CTkFrame(self.root, fg_color="#E5E7EB")
         main_container.pack(fill="both", expand=True)
 
-        # --- 1. TOP HEADER FRAME (Logo, Search, Wishlist, Profile) ---
+        #top header frame with logo, search bar, and profile/logout buttons
         header_frame = ctk.CTkFrame(main_container, height=80, fg_color="#89B5F8", corner_radius=0)
         header_frame.pack(fill="x", side="top")
         header_frame.pack_propagate(False)
 
-        # Logo on the left (Displays image if loaded, otherwise falls back to placeholder)
+        # Logo on the left
         if hasattr(self, 'logo_img') and self.logo_img:
             logo_label = ctk.CTkLabel(header_frame, text="", image=self.logo_img)
             logo_label.pack(side="left", padx=30)
@@ -63,7 +61,7 @@ class Admin(Movies):
         )
         search_entry.pack(side="left", padx=60)
 
-        # Right side items: Logout, Wishlist (Heart), and Profile icon
+        # Right side: Logout and Profile icon
         logout_btn = ctk.CTkButton(
             header_frame, text="Logout", width=80, height=38, 
             font=("Segoe UI", 12, "bold"), fg_color="#DC2626", hover_color="#B91C1C", 
@@ -93,7 +91,7 @@ class Admin(Movies):
         scroll_content = ctk.CTkScrollableFrame(main_container, fg_color="#C1D7F9", width=1140, height=730)
         scroll_content.pack(fill="both", expand=True, padx=20, pady=15)
 
-        # --- 3. TODAY RECOMMENDATION SECTION ---
+        # --- 3. BANNER SECTION ---
         rec_title = ctk.CTkLabel(scroll_content, text="Today recommendation:", font=("Segoe UI", 16, "bold"), text_color="#1F2937")
         rec_title.pack(anchor="w", padx=10, pady=(10, 8))
 
@@ -193,6 +191,8 @@ class Admin(Movies):
         ).pack(side="left", padx=15)
         
         movie_list = list(self.movies.items())
+
+        # --- 4. MOVIES LIST SECTION ---
 
         # Keep poster image references
         self.movie_poster_images = []
@@ -354,7 +354,7 @@ class Admin(Movies):
 
         self.display_movie_list(grid_frame, filtered_movies)
           
-    #admin dashboard    
+    #---------------- admin main functionalities -----------------  
     def show_add_movie_screen(self):
         self.clear_window()
         self.root.title("Admin - Add Movie")
@@ -480,6 +480,7 @@ class Admin(Movies):
         )
         self.banner_label.place(x=50, y=625)
 
+        # Choose Banner Button
         ctk.CTkButton(
             card,
             text="Choose Banner",
@@ -634,6 +635,7 @@ class Admin(Movies):
         self.show_admin_movie_list()
 
     def select_poster(self):
+        #select poster image for the movie from user's local files
         file_path = filedialog.askopenfilename(
             title="Select Movie Poster",
             filetypes=[("Image Files", "*.png *.jpg *.jpeg")
@@ -648,6 +650,7 @@ class Admin(Movies):
             )
 
     def select_banner(self):
+        #select banner image for the movie from user's local files
         file_path = filedialog.askopenfilename(
             title="Select Banner Image",
             filetypes=[
@@ -663,10 +666,11 @@ class Admin(Movies):
             )
     
     def show_admin_movie_list(self):
-        """Admin catalog view with ability to delete movies."""
+        ##Admin catalog view to delete movies
         self.clear_window()
         self.root.title("Admin - Manage Movies")
 
+        #card frame design
         card = ctk.CTkFrame(
             self.root, width=750, height=650, 
             corner_radius=20, 
@@ -674,6 +678,7 @@ class Admin(Movies):
             border_width=1, border_color="#E1E4E8")
         card.place(relx=0.5, rely=0.5, anchor="center")
 
+        #section title
         ctk.CTkLabel(
             card, 
             text="Movie Catalog Management", 
@@ -681,6 +686,7 @@ class Admin(Movies):
             text_color="#1A1A1A"
         ).place(relx=0.5, y=40, anchor="center")
 
+        #movie list frame with scrollable functionality
         scroll_frame = ctk.CTkScrollableFrame(card, width=670, height=430, fg_color="#F9FAFB")
         scroll_frame.place(relx=0.5, y=90, anchor="n")
 
@@ -691,6 +697,7 @@ class Admin(Movies):
                 font=("Segoe UI", 14), 
                 text_color="#6E7781").pack(pady=30)
         else:
+            # Display each movie with delete button
             for title, data in self.movies.items():
                 row = ctk.CTkFrame(
                     scroll_frame, 
@@ -699,6 +706,7 @@ class Admin(Movies):
                     border_width=1, border_color="#E5E7EB")
                 row.pack(fill="x", pady=5, padx=5)
 
+                # Movie info label
                 info_text = f"🎬 {title} ({data.get('year', 'N/A')}) - Genre: {data.get('genre', 'N/A')}"
                 ctk.CTkLabel(
                     row, 
@@ -706,7 +714,7 @@ class Admin(Movies):
                     font=("Segoe UI", 13, "bold"), 
                     text_color="#111827").pack(side="left", padx=15, pady=12)
 
-                # Admin delete capability button
+                # Admin delete button
                 del_btn = ctk.CTkButton(
                     row, 
                     text="Delete", 
@@ -727,6 +735,7 @@ class Admin(Movies):
         ).place(relx=0.5, y=580, anchor="center")
 
     def show_admin_movie_detail(self, title):
+        #Admin view to show detailed information about a specific movie
         self.clear_window()
 
         movie_data = self.movies.get(title)
@@ -737,6 +746,7 @@ class Admin(Movies):
 
         self.root.title(f"{title} - Movie Details")
 
+        # Main container for the movie detail view
         main_container = ctk.CTkFrame(self.root, fg_color="#E5E7EB")
         main_container.pack(fill="both", expand=True)
 
@@ -755,6 +765,7 @@ class Admin(Movies):
             command=lambda: self.show_admin_dashboard(self.current_username)
         ).pack(side="left", padx=30)
 
+        # Showing movies title in the header 
         ctk.CTkLabel(
             header_frame,
             text=f"Movie Details: {title}",
@@ -790,6 +801,7 @@ class Admin(Movies):
 
         poster_path = movie_data.get("poster", "")
 
+        #display poster image
         if poster_path and os.path.isfile(poster_path):
             try:
                 poster_image = Image.open(poster_path)
@@ -814,6 +826,7 @@ class Admin(Movies):
                 text="Poster unavailable"
             ).place(relx=0.5, rely=0.5, anchor="center")
 
+        # ---- Movie Information Section ----
         info_frame = ctk.CTkFrame(
             detail_card,
             fg_color="transparent"
@@ -850,6 +863,7 @@ class Admin(Movies):
             justify="left"
         ).pack(anchor="w")
 
+        # admin functionality buttons for editing the movie
         ctk.CTkButton(
             info_frame,
             text="Edit Movie",
@@ -861,6 +875,7 @@ class Admin(Movies):
         ).pack(anchor="e", pady=25)
     
     def show_edit_movie_screen(self, title):
+        # Admin view to edit an existing movie's details
         if title not in self.movies:
             messagebox.showerror("Error", "Movie not found.")
             self.show_admin_dashboard(self.current_username)
@@ -889,7 +904,7 @@ class Admin(Movies):
             font=("Segoe UI", 24, "bold")
         ).place(relx=0.5, y=35, anchor="center")
 
-        # Movie Title
+        # Edit Movie Title
         ctk.CTkLabel(
             card, text="Movie Title",
             font=("Segoe UI", 13, "bold")
@@ -901,7 +916,7 @@ class Admin(Movies):
         self.edit_title_entry.place(x=50, y=108)
         self.edit_title_entry.insert(0, title)
 
-        # Genre
+        # Edit Genre
         ctk.CTkLabel(
             card, text="Genre",
             font=("Segoe UI", 13, "bold")
@@ -915,7 +930,7 @@ class Admin(Movies):
             0, movie_data.get("genre", "")
         )
 
-        # Year
+        # Edit Year
         ctk.CTkLabel(
             card, text="Year",
             font=("Segoe UI", 13, "bold")
@@ -929,7 +944,7 @@ class Admin(Movies):
             0, movie_data.get("year", "")
         )
 
-        # Description
+        # Edit Description
         ctk.CTkLabel(
             card, text="Description",
             font=("Segoe UI", 13, "bold")
@@ -943,7 +958,7 @@ class Admin(Movies):
             "1.0", movie_data.get("description", "")
         )
 
-        # Poster
+        # Edit Poster Image
         ctk.CTkLabel(
             card, text="Movie Poster",
             font=("Segoe UI", 13, "bold")
@@ -969,7 +984,7 @@ class Admin(Movies):
             command=self.select_edit_poster
         ).place(x=380, y=493)
 
-        # Banner
+        # Edit Banner Image
         ctk.CTkLabel(
             card, text="Banner Image",
             font=("Segoe UI", 13, "bold")
@@ -1016,6 +1031,7 @@ class Admin(Movies):
         ).place(x=50, y=705)
 
     def select_edit_poster(self):
+        # select new poster image for the movie from user's local files
         file_path = filedialog.askopenfilename(
             title="Select New Movie Poster",
             filetypes=[("Image Files", "*.png *.jpg *.jpeg")]
@@ -1028,6 +1044,7 @@ class Admin(Movies):
             )
 
     def select_edit_banner(self):
+        # select new banner image for the movie from user's local files
         file_path = filedialog.askopenfilename(
             title="Select New Banner Image",
             filetypes=[("Image Files", "*.png *.jpg *.jpeg")]
@@ -1040,6 +1057,7 @@ class Admin(Movies):
             )
     
     def save_edited_movie(self):
+        # Save the edited movie details after validation and file handling
         old_title = self.editing_movie_title
 
         new_title = self.edit_title_entry.get().strip()
@@ -1070,6 +1088,7 @@ class Admin(Movies):
         new_banner = old_banner
         created_files = []
 
+        # Create movie_posters folder if it doesn't exist
         try:
             os.makedirs("movie_posters", exist_ok=True)
 
@@ -1187,13 +1206,14 @@ class Admin(Movies):
             self.show_admin_movie_list()
 
     def bind_click_recursive(self, widget, callback):
-
+        # Bind a click event to a widget and all its child widgets recursively
         widget.bind("<Button-1>", callback)
 
         for child in widget.winfo_children():
             self.bind_click_recursive(child, callback)
 
     def load_banner (self):
+        # Load the current banner movie title from the banner_db.json file
         if os.path.exists("banner_db.json"):
             with open  ("banner_db.json", "r", encoding = "utf-8") as file:
                 data = json.load(file)
@@ -1202,7 +1222,7 @@ class Admin(Movies):
         return ""
 
     def show_manage_banner(self):
-        
+        # Admin view to manage the banner movie selection
         self.clear_window()
         self.root.title("Admin - Manage Banner")
 
@@ -1231,6 +1251,7 @@ class Admin(Movies):
 
             movie_options = list(self.movies.keys())
 
+            # Determine the selected movie for the banner option menu
             selected_movie = (
                 current_banner
                 if current_banner in movie_options
@@ -1265,6 +1286,7 @@ class Admin(Movies):
         ).place(relx=0.5, y=320, anchor="center")
 
     def save_banner(self, title):
+        # Save the selected banner movie title to the banner_db.json file
         banner_data = {
             "banner_movie": title
         }
@@ -1280,6 +1302,7 @@ class Admin(Movies):
         self.show_admin_dashboard(self.current_username)
 
     def show_movie_report(self):
+        # Admin view to display a report of movies sorted by average rating
         self.clear_window()
         self.root.title("Admin - Movie Report")
 
