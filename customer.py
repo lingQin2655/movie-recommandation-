@@ -702,7 +702,7 @@ class Customer(Movies):
 
                     #A rounded card
                     card_item = ctk.CTkFrame(
-                        row_box, width=320, height=495, fg_color="#FFFFFF",
+                        row_box, width=340, height=240, fg_color="#FFFFFF",
                         corner_radius=12, border_width=1, border_color="#E5E7EB"
                     )
                     card_item.pack(side="left", padx=12, expand=True)
@@ -714,7 +714,7 @@ class Customer(Movies):
                         try:
                             poster_image = Image.open(poster_path)
                             poster_ctk_image = ctk.CTkImage(
-                               light_image=poster_image, dark_image=poster_image, size=(270, 400)
+                               light_image=poster_image, dark_image=poster_image, size=(110, 145)
                             )
                             self.movie_poster_images.append(poster_ctk_image)
                             img_widget = ctk.CTkLabel(card_item, text="", image=poster_ctk_image)
